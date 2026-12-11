@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>フリック練習</title>
+<meta name="claude:search" content="スマートフォンのフリック入力をブラインド・タッチで覚えるための練習アプリ。画面上の12キーのフリックキーボードで、タップだけのキー位置練習から行ごとの50音、濁音・拗音、句読点、毎日の3分間復習文字列まで順番に打っていく。ミスした文字は入らず正しいキーと方向を示し、速度とミスの記録を残す。タイピング練習ソフトのフリック版。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#131417);--ink:light-dark(#16181d,#eceef2);--mute:light-dark(#6a6f79,#9aa0aa);
+--red:#d9381e;--redink:#ffffff;--ok:light-dark(#0b7a6c,#4fd1bd);--bad:light-dark(#c4271a,#ff7a6b);
+--line:light-dark(#e6e7ea,#2a2c31);--soft:light-dark(#f4f5f7,#1c1d21);
+--kb:light-dark(#d2d5db,#25262a);--key:light-dark(#ffffff,#5c5d62);--fn:light-dark(#abb1ba,#3a3b40);--kink:light-dark(#111,#fff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+header{background:var(--red);color:var(--redink);display:flex;align-items:center;gap:8px;padding:8px max(16px,env(safe-area-inset-left)) 8px 16px}
+header h1{font-size:20px;line-height:1.05;margin:0;font-weight:700;flex:1}
+header button{background:rgba(255,255,255,.16);border:0;color:inherit;border-radius:8px;min-height:40px;padding:0 12px;font-size:15px}
+header button[aria-pressed=true]{background:#fff;color:var(--red)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
+aside{display:none;overflow:auto;border-right:1px solid var(--line);background:var(--soft);padding:12px 12px 40px}
+aside.open{display:block;position:fixed;inset:56px 0 0 0;z-index:20}
+@media(min-width:900px){.wrap{grid-template-columns:300px minmax(0,1fr)}aside{display:block}aside.open{position:static}#listBtn{display:none}}
+aside h2{font-size:14px;color:var(--mute);margin:16px 4px 6px;font-weight:500}
+aside h2:first-child{margin-top:4px}
+.li{display:flex;width:100%;text-align:left;align-items:center;gap:8px;border:0;background:none;border-radius:8px;padding:9px 10px;min-height:44px;font-size:15px}
+.li:hover{background:var(--line)}
+.li.cur{background:var(--ink);color:var(--bg)}
+.li span{flex:1}
+.li small{font-size:13px;color:var(--ok);white-space:nowrap}
+.li.cur small{color:inherit}
+main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.stage{overflow:auto;padding:16px max(16px,4vw) 12px;display:flex;flex-direction:column;gap:12px}
+.lh{display:flex;gap:12px;align-items:flex-start}
+.lh div{flex:1}
+.lh p{margin:0;color:var(--mute);font-size:13px}
+.lh h2{margin:2px 0 4px;font-size:clamp(20px,3.6vw,28px);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lStage{color:var(--mute);font-weight:500;font-size:.75em;margin-right:.5em}
+.note{margin:0;font-size:15px;max-width:62ch}
+.guide{display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-height:120px}
+.fig{display:flex;align-items:center;gap:14px}
+.fig:empty{display:none}
+.map{display:grid;grid-template-columns:repeat(3,24px);grid-auto-rows:24px;gap:3px;padding:5px;background:var(--kb);border-radius:7px}
+.map b{display:grid;place-items:center;border-radius:4px;background:var(--key);color:var(--kink);font-size:12px;font-weight:500}
+.map b.on{background:var(--red);color:#fff}
+.cross{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px);gap:3px}
+.cross b{display:grid;place-items:center;border-radius:7px;background:var(--soft);border:1px solid var(--line);font-size:19px;font-weight:500;color:var(--mute)}
+.cross b.c{background:var(--key);color:var(--kink);border-color:var(--mute)}
+.cross b.on{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}
+.cross b:empty{background:none;border:0}
+.arr{font-size:22px;color:var(--red);font-weight:700}
+.guide .hint{flex:1 1 200px}
+@media(max-height:820px){.stage{gap:8px;padding-top:10px}.lh .note{display:none}.lh h2{font-size:20px}.ln.done,.ln.far{display:none}.text{padding:10px 14px}}
+.text{background:var(--soft);border-radius:14px;padding:14px 16px;display:grid;gap:6px}
+.ln{font-size:18px;color:var(--mute);letter-spacing:.04em;word-break:keep-all;overflow-wrap:anywhere}
+.ln.done{opacity:.45}
+.ln.now{font-size:clamp(26px,6vw,38px);color:var(--ink);line-height:1.35}
+.u{display:inline-block;margin-right:.6em;white-space:nowrap}
+.gap{display:inline-block;width:.8em}
+.c.t{color:var(--ok)}
+.c.p{color:var(--bad);text-decoration:underline}
+.c.n{border-bottom:3px solid var(--red)}
+.now .c:not(.t):not(.n){opacity:.55}
+.shake{animation:sh .25s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.hint{min-height:28px;font-size:16px;margin:0}
+.hint b{color:var(--red)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .2s}
+.stats{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute)}
+.stats b{color:var(--ink);font-size:17px}
+.kbw{background:var(--kb);padding:6px 6px calc(8px + env(safe-area-inset-bottom));position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.kb{max-width:440px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.9fr);grid-auto-rows:clamp(46px,8.5vh,58px);gap:6px;position:relative}
+.k{border:0;border-radius:7px;background:var(--key);color:var(--kink);font-size:22px;display:grid;place-items:center;box-shadow:0 1px 0 rgba(0,0,0,.3);position:relative;padding:0;touch-action:none}
+.k.f{background:var(--fn);font-size:15px}
+.k.mod{font-size:16px}
+.k.ent{grid-row:span 2}
+.k.down{filter:brightness(.85)}
+.hide .k[data-hid] b{visibility:hidden}
+.k.g{box-shadow:0 0 0 3px var(--red)}
+.gm{position:absolute;background:var(--red);color:#fff;font-size:14px;line-height:1;border-radius:5px;padding:3px 5px;pointer-events:none}
+.gm[data-d="0"]{top:50%;left:50%;transform:translate(-50%,-50%)}
+.gm[data-d="1"]{left:-4px;top:50%;transform:translate(-50%,-50%)}
+.gm[data-d="2"]{top:-4px;left:50%;transform:translate(-50%,-50%)}
+.gm[data-d="3"]{right:-4px;top:50%;transform:translate(50%,-50%)}
+.gm[data-d="4"]{bottom:-4px;left:50%;transform:translate(-50%,50%)}
+.pop{position:absolute;display:none;grid-template-columns:repeat(3,var(--s));grid-template-rows:repeat(3,var(--s));pointer-events:none;z-index:5;transform:translate(-50%,-50%)}
+.pop b{display:grid;place-items:center;font-size:22px;color:#fff;background:#4a4f58;font-weight:500}
+.pop b:empty{background:none}
+.pop b.on{background:var(--red)}
+.pop b:nth-child(2){border-radius:8px 8px 0 0}.pop b:nth-child(4){border-radius:8px 0 0 8px}.pop b:nth-child(6){border-radius:0 8px 8px 0}.pop b:nth-child(8){border-radius:0 0 8px 8px}
+.dev{max-width:640px;margin:0 auto;display:none;gap:6px}
+.devmode .dev{display:grid}.devmode .kb{display:none}
+.dev textarea{width:100%;min-height:64px;font-size:20px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:10px}
+.dev p{margin:0;font-size:13px;color:var(--ink)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;z-index:30;padding:16px}
+.sheet.open{display:grid}
+.card{background:var(--bg);border-radius:16px;padding:20px;width:min(460px,100%);max-height:90%;overflow:auto;display:grid;gap:12px}
+.card h3{margin:0;font-size:24px;line-height:1.1}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.big div{background:var(--soft);border-radius:10px;padding:10px}
+.big b{display:block;font-size:28px;line-height:1.1}
+.big span{font-size:13px;color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--soft);font-size:16px}
+.btn.pri{background:var(--red);color:#fff}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid var(--line)}
+.opt select{font-size:16px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
+.miss{display:grid;gap:4px}
+.miss div{display:grid;grid-template-columns:2em minmax(0,1fr) 2.5em;align-items:center;gap:8px;font-size:15px}
+.miss i{display:block;height:10px;background:var(--bad);border-radius:3px}
+.card textarea{width:100%;min-height:120px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px}
+.card input{font-size:16px;width:6em;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
+.small{font-size:13px;color:var(--mute);margin:0}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <button id="listBtn" aria-label="練習の一覧">一覧</button>
+  <h1>フリック練習</h1>
+  <button id="recBtn">記録</button>
+  <button id="setBtn">設定</button>
+</header>
+<div class="wrap">
+  <aside id="list" aria-label="練習の一覧"></aside>
+  <main>
+    <div class="stage" id="stage">
+      <div class="lh">
+        <div><h2><span id="lStage"></span><span id="lName"></span></h2><p class="note" id="lNote"></p></div>
+      </div>
+      <div class="text" id="text" aria-live="polite"></div>
+      <div class="guide"><div class="fig" id="fig" aria-hidden="true"></div><p class="hint" id="hint"></p></div>
+      <div class="bar"><i id="barI"></i></div>
+      <div class="stats"><span>行 <b id="sLine">1/1</b></span><span>ミス <b id="sMiss">0</b></span><span>時間 <b id="sTime">0:00</b></span><span>速さ <b id="sCpm">–</b> 字/分</span></div>
+    </div>
+    <div class="kbw" id="kbw">
+      <div class="kb" id="kb"></div>
+      <div class="pop" id="pop"></div>
+      <div class="dev">
+        <textarea id="devIn" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ここを押して、端末のキーボードで打つ"></textarea>
+        <p>端末のフリックキーボードで打ち、行の終わりで確定します。間違えたら削除して打ち直します。</p>
+      </div>
+    </div>
+  </main>
+</div>
+</div>
+
+<div class="sheet" id="doneS" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="card">
+    <h3 id="dTitle">練習が終わりました</h3>
+    <div class="big" id="dBig"></div>
+    <p id="dMsg" class="small"></p>
+    <div class="row"><button class="btn pri" id="dNext">次の練習へ</button><button class="btn" id="dAgain">もう一度</button><button class="btn" id="dClose">閉じる</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="setS" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+  <div class="card">
+    <h3 id="sTitle">設定</h3>
+    <label class="opt">打つ手<select id="oHand"><option value="r">右手の親指（中央→左→右）</option><option value="l">左手の親指（中央→右→左）</option></select></label>
+    <label class="opt">次の文字の説明<select id="oHint"><option value="always">常に出す</option><option value="miss">ミスした時だけ</option></select></label>
+    <label class="opt">キーの文字<select id="oLabel"><option value="show">表示する</option><option value="hide">隠す（ブラインド確認）</option></select></label>
+    <label class="opt">入力方法<select id="oMode"><option value="app">この画面のキーボード</option><option value="dev">端末のキーボード</option></select></label>
+    <p class="small">トグル入力はこのキーボードにはありません。端末のキーボードで打つ場合は、トグル入力をオフ（iPhoneは「フリックのみ」）にしてください。「゛゜小」キーは、押すたびに直前の文字を 濁点→半濁点・小文字→元 の順に切り替えます。</p>
+    <div class="row"><button class="btn pri" id="sClose">閉じる</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="recS" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+  <div class="card">
+    <h3 id="rTitle">ミスの記録</h3>
+    <p class="small">よく間違える文字は、キーの練習順を見直す手がかりになります。</p>
+    <div class="miss" id="rMiss"></div>
+    <div class="row"><button class="btn" id="rReset">記録を消す</button><button class="btn pri" id="rClose">閉じる</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="freeS" role="dialog" aria-modal="true" aria-labelledby="fTitle">
+  <div class="card">
+    <h3 id="fTitle">自分の文で練習・速度を計る</h3>
+    <p class="small">ひらがなの文を貼り付けます（1行ずつ練習します）。打てない文字は除きます。400字分を手書きした時間を入れると、手書きとの速さを比べます。目標は手書きの2倍の速さです。</p>
+    <textarea id="fText"></textarea>
+    <label class="opt">手書きにかかった時間（分）<input id="fHand" type="number" min="0" step="0.5" inputmode="decimal"></label>
+    <div class="row"><button class="btn pri" id="fGo">この文で練習する</button><button class="btn" id="fClose">閉じる</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---- キー配列 ----
+const KEYS={'あ':'あいうえお','か':'かきくけこ','さ':'さしすせそ','た':'たちつてと','な':'なにぬねの','は':'はひふへほ','ま':'まみむめも','や':['や','「','ゆ','」','よ'],'ら':'らりるれろ','わ':['わ','を','ん','ー',''],'、':['、','。','?','!','']};
+const out=k=>Array.isArray(KEYS[k])?KEYS[k]:KEYS[k].split('');
+const LAYOUT=[['あ','か','さ','bs'],['た','な','は','sp'],['ま','や','ら','ent'],['mod','わ','、']];
+const DIR=['タップ','左へ','上へ','右へ','下へ'];
+const LOC={};for(const k in KEYS)out(k).forEach((c,d)=>{if(c)LOC[c]={k,d}});
+const CYC='かが きぎ くぐ けげ こご さざ しじ すず せぜ そぞ ただ ちぢ つっづ てで とど はばぱ ひびぴ ふぶぷ へべぺ ほぼぽ あぁ いぃ うぅゔ えぇ おぉ やゃ ゆゅ よょ わゎ'.split(' ');
+const grp=c=>CYC.find(g=>g.includes(c));
+const nextMod=c=>{const g=grp(c);return g?g[(g.indexOf(c)+1)%g.length]:c};
+const base=c=>{const g=grp(c);return g?g[0]:c};
+const typable=c=>!!LOC[base(c)];
+
+// ---- 保存 ----
+const KEY='masuda-flick-v1';
+let S={hand:'r',hint:'always',label:'show',mode:'app',done:{},miss:{},free:'',hand4:''};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+// ---- 練習の組み立て ----
+const ROWW={'な':'なに ぬの あね たね はね | やね かな あの はな まな','た':'ちち つち てつ はと まつ | ねつ あと なつ たて ちかてつ','は':'はは ひと ふね へた ほね | ひな ふた ほたて ひなた はなや','か':'かき くき きく ねこ くつ | こと たけ きつね ここ かかと','あ':'いえ うえ あおい いぬ えき | おに いけ うた かお いと','さ':'すし しお せき そと すな | いす あせ しかく そこ あさひ','や':'ゆき ゆか よこ ふゆ つよい | ゆうひ やさい よそ ゆかた おゆ','ま':'みみ むし めも もも うみ | あめ まめ かみ ゆめ くも','ら':'りす るす れきし ろうか とり | くるま よる はれ いろ さくら','わ':'わに わたし みかん てんき | かんたん ほんをよむ らーめん こーひー'};
+const D3=[['だ行','だぢづでど','まど だいこん でんわ どうぐ'],['ば行','ばびぶべぼ','ばら ぶた かべ ぼうし'],['ぱ行','ぱぴぷぺぽ','ぱん ぺんぎん たんぽぽ'],['が行','がぎぐげご','めがね かぎ げた ござ'],['ざ行','ざじずぜぞ','かぜ ちず ぞう ざる'],['促音 っ','っ','きって ねっこ がっこう'],['小さいや行','ゃゅょ','きゃ きゅ きょ'],['小さいあ行','ぁぃぅぇぉ','ふぁいる てぃっしゅ']];
+const REVIEW=['なにぬねの','たちつてと','はひふへほ','かきくけこ','あいうえお','さしすせそ','やゆよ','まみむめも','らりるれろ','わをんー','だぢづでど','ばびぶべぼ','ぱぴぷぺぽ','がぎぐげご','ざじずぜぞ','っ ゃゅょ ぁぃぅぇぉ','にゃにゅにょ ちゃちゅちょ ひゃひゅひょ きゃきゅきょ','しゃしゅしょ みゃみゅみょ りゃりゅりょ','ぢゃ びゃ ぴゃ ぎゃ じゃ','、。?!'];
+const SPEED=['あい あう あかい あさひ あしたば あまやどり','いか いぬ いのち いっき いちばん いっぽん','うし うた うみべ うちわ うぐいす うんどうかい','えき えだ えいが えんぴつ えんそく','おか おに おとな おにぎり おまつり'];
+const rot=s=>{const a=[...s];return a.slice(-1).concat(a.slice(0,-1)).join('')};
+const groups=(O,f)=>[O.slice(0,3),O.slice(3,6),O.slice(6,9),O.slice(9)].map(g=>g.map(f).join(' ')).join(' | ');
+const rep=(a,n)=>Array(n).fill(a).flat();
+const ab=s=>{const a=[...s];const A=a.map(c=>`${c} ${c} ${c}`);const B=a.length>2?[s,s,rot(s),rot(s)]:[];return A.concat(B)};
+
+function build(){
+  const O=S.hand==='l'?['な','は','た','か','さ','あ','や','ら','ま','わ']:['な','た','は','か','あ','さ','や','ま','ら','わ'];
+  const L=[];
+  const st1='段階1：タップだけのキー位置練習';
+  const g=[O.slice(0,3),O.slice(3,6),O.slice(6,9),O.slice(9)];
+  const g1=['1-1 中段','1-2 上段と中段','1-3 下段と中段','1-4 最下段'];
+  const n1=['親指はほぼ動きません。2文字打つごとに一呼吸。','親指を上段へ動かして押し、「な」に戻して押す。移動はキー表面をなでるように小さく。','下段へ動かして押し、「な」に戻して押す。','最下段の「わ」から「な」に戻る。'];
+  g.forEach((x,i)=>L.push({id:'s1-'+i,st:st1,name:g1[i],note:n1[i]+' はじかず、タップだけで打ちます。',lines:rep([x.map(k=>k+'な').join(' ')],4),key:'な'}));
+  L.push({id:'s1-all',st:st1,name:'総復習',note:'画面の文字だけを見て打つ。2文字ごとに一呼吸。',lines:rep(g.map(x=>x.map(k=>k+'な').join(' ')),2),key:'な'});
+  L.push({id:'s1-ex',st:st1,name:'発展：2打目を替える',note:'1打目の順はそのまま、2打目を順に替えます。意識するのは2打目の文字だけ。',lines:O.slice(1).map(t=>groups(O,f=>f+t))});
+  const st2='段階2：行ごとの50音練習';
+  O.forEach((k,i)=>{
+    const ch=out(k).filter(Boolean),s=ch.join('');
+    const nm=`${i+1} ${k}行`;
+    const dirs=ch.map((c,d)=>`${c}＝${DIR[d]}`).join('、');
+    const learn=ch.filter(c=>!'「」ー'.includes(c)).slice(1);
+    const id='s2-'+'なたはかあさやまらわ'.indexOf(k);
+    L.push({id:id+"-A",st:st2,name:`${nm} A 1文字ずつ`,note:`${dirs}。1文字打つたびに親指を「な」に戻す。`,lines:ch.map(c=>`${c} ${c} ${c}`),key:k});
+    L.push({id:id+"-B",st:st2,name:`${nm} B 文字練習`,note:'順に2回、先頭をずらして2回。',lines:[s,s,rot(s),rot(s)],key:k});
+    if(learn.length)L.push({id:id+"-C",st:st2,name:`${nm} C 支え付き2文字`,note:'1打目は10個の行キーのタップ（支え）、2打目が覚える文字。意識するのは2打目だけ。',lines:learn.map(c=>groups(O,f=>f+c)),key:k});
+    L.push({id:id+"-D",st:st2,name:`${nm} D 単語`,note:'1〜2回だけ打つ。単語練習はやり過ぎないこと。',lines:ROWW[k].split(' | '),key:k});
+  });
+  const st3='段階3：濁音・半濁音・小文字・拗音';
+  D3.forEach(([n,s,w],i)=>L.push({id:'s3-'+i,st:st3,name:`${i+1} ${n}`,note:'元の文字を打ってから「゛゜小」キーを押します。押したら親指を「な」に戻す。',lines:ab(s).concat(w?[w]:[])}));
+  L.push({id:'s3-yo',st:st3,name:'9 拗音',note:'「き」→「や」→「゛゜小」で「きゃ」。ゃ→ゅ→ょの順。',lines:['き','し','ち','に','ひ','み','り'].map(c=>`${c}ゃ ${c}ゅ ${c}ょ`).concat(['ぎゃ じゃ びゃ ぴゃ','きゃく しゃしん ちょっと ひゃく','りょこう ぎゅうにゅう じゃま びょういん'])});
+  const st4='段階4：句読点・記号';
+  L.push({id:'s4',st:st4,name:'句読点 、。?!',note:'右下のキー：タップ＝、 左＝。 上＝? 右＝!',lines:ab('、。?!').slice(0,4).concat(['、。?! 、。?!','はい、そうです。','ほんとう?','やった!','あした、あえる?'])});
+  const st5='毎日の復習・スピードアップ';
+  L.push({id:'rv',st:st5,name:'3分間復習文字列',note:'段階2〜4を終えたら毎日、上から順に。文字と指の位置を頭の中で対応させながら打つ。',lines:REVIEW});
+  L.push({id:'sp',st:st5,name:'かな単語スピードアップ',note:'1行の単語は同じ文字で始まり、2文字→3文字→4文字と長くなります。',lines:SPEED});
+  L.push({id:'free',st:st5,name:'自分の文で練習・速度を計る',note:'自分で貼り付けた文で練習します。',lines:null});
+  return L;
+}
+let LESSONS=build();
+
+// ---- 状態 ----
+let cur=null,lines=[],li=0,buf='',miss=0,t0=0,typed=0,missShown=false,tick=null;
+const tgt=l=>l.replace(/[ |]/g,'');
+
+function freeLines(){return (S.free||'').split(/\n+/).map(l=>[...l].filter(c=>typable(c)).join('')).filter(Boolean)}
+
+function start(id){
+  cur=LESSONS.find(l=>l.id===id)||LESSONS[0];
+  lines=cur.id==='free'?freeLines():cur.lines;
+  if(cur.id==='free'&&!lines.length){openSheet('freeS');lines=['あいうえお']}
+  li=0;buf='';miss=0;t0=0;typed=0;missShown=false;
+  $('lStage').textContent=cur.st.split('：')[0];$('lName').textContent=cur.name;$('lNote').textContent=cur.note;
+  renderList();render();
+  $('list').classList.remove('open');$('listBtn').setAttribute('aria-pressed','false');
+  try{history.replaceState(null,'','#'+cur.id)}catch(e){}
+  if(S.mode==='dev'){$('devIn').value=''}
+}
+
+// 次の文字の図：キーボード上の位置＋そのキーのフリック方向
+const MAPK=[['あ','か','さ'],['た','な','は'],['ま','や','ら'],['mod','わ','、']];
+const MLAB={mod:'゛',' 、':'、'};
+function drawFig(nd,show){
+  const f=$('fig');
+  if(!nd||!show){f.innerHTML='';return}
+  const k=nd.mod?'mod':nd.k;
+  const map=`<div class="map">${MAPK.flat().map(x=>`<b class="${x===k?'on':''}">${esc(MLAB[x]||x)}</b>`).join('')}</div>`;
+  let cr;
+  if(nd.mod){
+    const prev=buf.slice(-1);
+    cr=`<div class="cross" style="grid-template-columns:38px auto 38px;grid-template-rows:38px"><b class="c">${esc(prev)}</b><span class="arr">→</span><b class="on">${esc(nd.c)}</b></div>`;
+  }else{
+    const o=out(nd.k);const m=['',o[2],'',o[1],o[0],o[3],'',o[4],''];const on=[4,3,1,5,7][nd.d];
+    cr=`<div class="cross">${m.map((x,i)=>`<b class="${i===on?'on':i===4?'c':''}">${esc(x||'')}</b>`).join('')}</div>`;
+  }
+  f.innerHTML=map+cr;
+}
+
+function render(){
+  const T=tgt(lines[li]||'');
+  const view=[];
+  for(let i=Math.max(0,li-1);i<Math.min(lines.length,li+3);i++){
+    const cls=i<li?'done':i===li?'now':i>li+1?'far':'';
+    let p=0;const T2=tgt(lines[i]);
+    const html=lines[i].split(' | ').map(gr=>gr.split(' ').map(u=>`<span class="u">${[...u].map(ch=>{
+      const j=p++;let c='c';
+      if(i===li){if(j<buf.length)c+=buf[j]===T2[j]?' t':' p';else if(j===buf.length)c+=' n'}
+      return `<span class="${c}">${esc(ch)}</span>`}).join('')}</span>`).join('')).join('<span class="gap"></span>');
+    view.push(`<div class="ln ${cls}">${html}</div>`);
+  }
+  $('text').innerHTML=view.join('');
+  const total=lines.reduce((a,l)=>a+tgt(l).length,0);
+  const doneN=lines.slice(0,li).reduce((a,l)=>a+tgt(l).length,0)+buf.length;
+  $('barI').style.width=(total?doneN/total*100:0)+'%';
+  $('sLine').textContent=`${Math.min(li+1,lines.length)}/${lines.length}`;
+  $('sMiss').textContent=miss;
+  showHint(T);
+}
+
+// 次に必要な操作
+function need(T){
+  const n=buf.length;
+  if(n&&buf[n-1]!==T[n-1])return {mod:true,c:T[n-1]};
+  const c=T[n];if(!c)return null;
+  const b=base(c);const L=LOC[b];if(!L)return null;
+  return {k:L.k,d:L.d,c,b,after:b!==c};
+}
+function showHint(T){
+  const nd=need(T||tgt(lines[li]||''));
+  clearGuide();
+  const show=S.hint==='always'||missShown;
+  drawFig(nd,show);
+  if(!nd){$('hint').textContent='';return}
+  let s='';
+  if(nd.mod)s=`次：<b>「゛゜小」キー</b>で「${esc(nd.c)}」にする`;
+  else s=`次：<b>${esc(nd.c)}</b>＝${esc(nd.k==='、'?'記号':nd.k)}キーを${DIR[nd.d]}${nd.after?'、続けて「゛゜小」':''}`;
+  $('hint').innerHTML=show?s:'';
+  if(missShown&&S.mode==='app')guide(nd);
+}
+function clearGuide(){document.querySelectorAll('.k.g').forEach(e=>e.classList.remove('g'));document.querySelectorAll('.gm').forEach(e=>e.remove())}
+function guide(nd){
+  const el=document.querySelector(nd.mod?'.k[data-k="mod"]':`.k[data-k="${nd.k}"]`);if(!el)return;
+  el.classList.add('g');
+  const m=document.createElement('span');m.className='gm';m.dataset.d=nd.mod?0:nd.d;m.textContent=nd.mod?'押す':nd.b;el.appendChild(m);
+}
+
+// 入力の判定
+function okPrefix(B,T){
+  if(B.length>T.length)return false;
+  for(let i=0;i<B.length-1;i++)if(B[i]!==T[i])return false;
+  const i=B.length-1;if(i<0)return true;
+  if(B[i]===T[i])return true;
+  const g=grp(T[i]);return !!g&&g.includes(B[i]);
+}
+function begin(){if(!t0){t0=Date.now();tick=setInterval(timeUI,500)}}
+function timeUI(){if(!t0)return;const s=(Date.now()-t0)/1000;$('sTime').textContent=`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;$('sCpm').textContent=s>5?Math.round(typed/s*60):'–'}
+function input(ch){
+  if(!cur||!lines.length)return;
+  const T=tgt(lines[li]);
+  let B;
+  if(ch==='bs'){buf=buf.slice(0,-1);render();return}
+  if(ch==='mod'){if(!buf)return;B=buf.slice(0,-1)+nextMod(buf.slice(-1))}
+  else B=buf+ch;
+  begin();
+  if(okPrefix(B,T)){
+    buf=B;missShown=false;if(ch!=='mod')typed++;
+    if(buf===T)return lineDone();
+    render();
+  }else{
+    miss++;const nd=need(T);const exp=nd?(nd.mod?nd.c:nd.c):'';
+    if(exp){S.miss[exp]=(S.miss[exp]||0)+1;save()}
+    missShown=true;render();
+    const n=$('text').querySelector('.now');if(n){n.classList.remove('shake');void n.offsetWidth;n.classList.add('shake')}
+    vib(40);
+  }
+}
+function lineDone(){
+  li++;buf='';
+  if(li>=lines.length)return finish();
+  render();
+}
+function finish(){
+  clearInterval(tick);
+  const ms=Date.now()-t0;const n=lines.reduce((a,l)=>a+tgt(l).length,0);
+  const cpm=Math.round(n/(Math.max(ms,1000)/60000));
+  const prev=S.done[cur.id];
+  S.done[cur.id]={cpm:Math.max(cpm,prev?prev.cpm:0),last:cpm,m:miss};save();
+  render();renderList();timeUI();
+  const sec=Math.round(ms/1000);
+  $('dBig').innerHTML=[[n,'文字'],[`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`,'時間'],[miss,'ミス']].map(([b,s])=>`<div><b>${esc(b)}</b><span>${s}</span></div>`).join('')+`<div style="grid-column:1/-1"><b>${cpm}</b><span>字/分</span></div>`;
+  let msg='';
+  if(cur.id==='free'&&+S.hand4>0&&n){const hand=n/S.hand4;const r=cpm/hand;msg=`手書き（${Math.round(hand)} 字/分）の ${r.toFixed(1)} 倍の速さです。${r>=2?'目標（2倍）に達しています。':'目標は2倍です。'}`}
+  else if(miss>3)msg='ミスが多いときは、ひとつ前の練習に戻って、ゆっくり打ち直してください。練習中はミスをしないことが大切です。';
+  else msg='一呼吸おいてから、次へ進みましょう。';
+  $('dMsg').textContent=msg;
+  const i=LESSONS.indexOf(cur);$('dNext').style.display=i<LESSONS.length-1?'':'none';
+  openSheet('doneS');
+}
+
+// ---- キーボード ----
+const LAB={bs:'⌫',sp:'空白',ent:'改行',mod:'゛゜小'};
+$('kb').innerHTML=LAYOUT.flat().map(k=>{
+  const f=LAB[k]!==undefined;
+  const lab=f?LAB[k]:(k==='、'?'、。?!':k);
+  return `<button class="k${f?' f':''}${k==='mod'?' mod':''}${k==='ent'?' ent':''}" data-k="${k}"${!f&&k!=='、'?' data-hid':''} tabindex="-1"><b>${lab}</b></button>`;
+}).join('');
+const pop=$('pop');let drag=null;
+function vib(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
+function dirOf(dx,dy){const th=Math.max(14,drag.w*.28);if(Math.hypot(dx,dy)<th)return 0;return Math.abs(dx)>Math.abs(dy)?(dx<0?1:3):(dy<0?2:4)}
+function showPop(){
+  const o=out(drag.k);const m=['',o[2],'',o[1],o[0],o[3],'',o[4],''];const idx=[4,3,1,5,7][drag.dir];
+  pop.innerHTML=m.map((x,i)=>`<b class="${i===idx&&x?'on':''}">${esc(x||'')}</b>`).join('');
+  const r=drag.el.getBoundingClientRect(),p=$('kbw').getBoundingClientRect();
+  pop.style.setProperty('--s',Math.min(r.width,r.height*1.1)+'px');
+  pop.style.left=(r.left-p.left+r.width/2)+'px';pop.style.top=(r.top-p.top+r.height/2)+'px';
+  pop.style.display='grid';
+}
+$('kb').addEventListener('pointerdown',e=>{
+  const el=e.target.closest('[data-k]');if(!el)return;e.preventDefault();
+  const k=el.dataset.k;el.classList.add('down');vib(6);
+  try{el.setPointerCapture(e.pointerId)}catch(x){}
+  const r=el.getBoundingClientRect();
+  drag={k,el,x:e.clientX,y:e.clientY,dir:0,w:r.width,id:e.pointerId,fn:!KEYS[k]};
+  if(!drag.fn)showPop();
+});
+$('kb').addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id||drag.fn)return;
+  const d=dirOf(e.clientX-drag.x,e.clientY-drag.y);
+  if(d!==drag.dir&&out(drag.k)[d]!==undefined){drag.dir=d;showPop()}
+});
+function end(e,cancel){
+  if(!drag||e.pointerId!==drag.id)return;
+  const {k,dir,el,fn}=drag;el.classList.remove('down');pop.style.display='none';drag=null;
+  if(cancel)return;
+  if(fn){if(k==='bs')input('bs');else if(k==='mod')input('mod');return}
+  const c=out(k)[dir];if(c)input(c);
+}
+$('kb').addEventListener('pointerup',e=>end(e,false));
+$('kb').addEventListener('pointercancel',e=>end(e,true));
+$('kb').addEventListener('contextmenu',e=>e.preventDefault());
+
+// 端末キーボード
+let comp=false;
+const dev=$('devIn');
+dev.addEventListener('compositionstart',()=>comp=true);
+dev.addEventListener('compositionend',()=>{comp=false;devCheck()});
+dev.addEventListener('input',devCheck);
+function devCheck(){
+  if(!lines.length)return;
+  const T=tgt(lines[li]);const v=dev.value.replace(/[\s|]/g,'');
+  begin();
+  const prevLen=buf.length;
+  buf=v.slice(0,T.length);
+  let ok=0;while(ok<buf.length&&buf[ok]===T[ok])ok++;
+  if(buf.length>prevLen&&ok<buf.length){miss++;const e=T[ok];if(e){S.miss[e]=(S.miss[e]||0)+1;save()}}
+  typed=Math.max(typed,lines.slice(0,li).reduce((a,l)=>a+tgt(l).length,0)+ok);
+  if(v===T&&!comp){dev.value='';lineDone();return}
+  render();
+  if(v===T&&comp)$('hint').textContent='確定してください';
+}
+
+// ---- 一覧 ----
+function renderList(){
+  let h='',st='';
+  for(const l of LESSONS){
+    if(l.st!==st){st=l.st;h+=`<h2>${esc(st)}</h2>`}
+    const d=S.done[l.id];
+    h+=`<button class="li${cur&&cur.id===l.id?' cur':''}" data-id="${esc(l.id)}"><span>${esc(l.name)}</span>${d?`<small>✓ ${esc(d.cpm)}字/分</small>`:''}</button>`;
+  }
+  $('list').innerHTML=h;
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;if(b.dataset.id==='free')openSheet('freeS');else start(b.dataset.id)});
+$('listBtn').addEventListener('click',()=>{const o=$('list').classList.toggle('open');$('listBtn').setAttribute('aria-pressed',o)});
+
+// ---- シート ----
+function openSheet(id){$(id).classList.add('open');const f=$(id).querySelector('button,select,textarea');if(f)f.focus()}
+function closeSheet(id){$(id).classList.remove('open')}
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)s.classList.remove('open')}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.sheet.open').forEach(s=>s.classList.remove('open'))});
+$('dNext').addEventListener('click',()=>{closeSheet('doneS');const i=LESSONS.indexOf(cur);const n=LESSONS[i+1];if(n.id==='free')openSheet('freeS');else start(n.id)});
+$('dAgain').addEventListener('click',()=>{closeSheet('doneS');start(cur.id)});
+$('dClose').addEventListener('click',()=>closeSheet('doneS'));
+
+// 設定
+const applyOpts=()=>{
+  $('kbw').classList.toggle('hide',S.label==='hide');
+  $('kbw').classList.toggle('devmode',S.mode==='dev');
+};
+[['oHand','hand'],['oHint','hint'],['oLabel','label'],['oMode','mode']].forEach(([id,k])=>{
+  $(id).value=S[k];
+  $(id).addEventListener('change',()=>{S[k]=$(id).value;save();applyOpts();
+    if(k==='hand'){const c=cur&&cur.id;LESSONS=build();start(c)}else if(k==='mode'){start(cur.id)}else render()});
+});
+$('setBtn').addEventListener('click',()=>openSheet('setS'));
+$('sClose').addEventListener('click',()=>closeSheet('setS'));
+
+// 記録
+function renderMiss(){
+  const a=Object.entries(S.miss).sort((x,y)=>y[1]-x[1]).slice(0,15);
+  const mx=a.length?a[0][1]:1;
+  $('rMiss').innerHTML=a.length?a.map(([c,n])=>{const L=LOC[base(c)];return `<div><b>${esc(c)}</b><span><i style="width:${n/mx*100}%"></i><small class="small">${L?esc((L.k==='、'?'記号':L.k)+'キー・'+DIR[L.d]):''}</small></span><span>${n}</span></div>`}).join(''):'<p class="small">まだミスの記録はありません。</p>';
+}
+$('recBtn').addEventListener('click',()=>{renderMiss();openSheet('recS')});
+$('rClose').addEventListener('click',()=>closeSheet('recS'));
+$('rReset').addEventListener('click',()=>{S.miss={};S.done={};save();renderMiss();renderList()});
+
+// 自分の文
+$('fText').value=S.free||'';$('fHand').value=S.hand4||'';
+$('fGo').addEventListener('click',()=>{S.free=$('fText').value;S.hand4=$('fHand').value;save();closeSheet('freeS');start('free')});
+$('fClose').addEventListener('click',()=>closeSheet('freeS'));
+
+applyOpts();
+const h=location.hash.slice(1);
+start(LESSONS.some(l=>l.id===h)?h:'s1-0');
+addEventListener('hashchange',()=>{const x=location.hash.slice(1);if(cur&&x!==cur.id&&LESSONS.some(l=>l.id===x))start(x)});
+}
+</script>
+</body>
+</html>
