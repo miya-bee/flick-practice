@@ -120,6 +120,9 @@ main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
 .card textarea{width:100%;min-height:120px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px}
 .card input{font-size:16px;width:6em;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
 .small{font-size:13px;color:var(--mute);margin:0}
+.help h4{margin:4px 0 -6px;font-size:16px}
+.help ul{margin:0;padding-left:1.2em;display:grid;gap:4px;font-size:15px;line-height:1.5}
+@media(max-width:420px){header{gap:6px}header button{padding:0 9px}header h1{font-size:18px;min-width:0}}
 @media(prefers-reduced-motion:reduce){.shake{animation:none}.bar i{transition:none}}
 </style>
 </head>
@@ -128,6 +131,7 @@ main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
 <header>
   <button id="listBtn" aria-label="練習の一覧">一覧</button>
   <h1>フリック練習</h1>
+  <button id="helpBtn">使い方</button>
   <button id="recBtn">記録</button>
   <button id="setBtn">設定</button>
 </header>
@@ -173,6 +177,47 @@ main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
     <label class="opt">入力方法<select id="oMode"><option value="app">この画面のキーボード</option><option value="dev">端末のキーボード</option></select></label>
     <p class="small">トグル入力はこのキーボードにはありません。端末のキーボードで打つ場合は、トグル入力をオフ（iPhoneは「フリックのみ」）にしてください。「゛゜小」キーは、押すたびに直前の文字を 濁点→半濁点・小文字→元 の順に切り替えます。</p>
     <div class="row"><button class="btn pri" id="sClose">閉じる</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="helpS" role="dialog" aria-modal="true" aria-labelledby="hTitle">
+  <div class="card help">
+    <h3 id="hTitle">使い方</h3>
+    <h4>始める前に</h4>
+    <ul>
+      <li>片手で持ち、親指を中央の「な」キーの上に置きます。1文字打つたびに「な」に戻します。</li>
+      <li>打つときは画面上部の文字を見て、キーボードは見ないようにします。</li>
+      <li>ホーム画面に追加すると、アプリのように開けます（iPhone は Safari の共有ボタン、Android は Chrome のメニューから「ホーム画面に追加」）。</li>
+    </ul>
+    <h4>練習を選ぶ</h4>
+    <ul>
+      <li>「一覧」から練習を選びます（横幅の広い画面では左側に出ています）。</li>
+      <li>段階1の「1-1 中段」から順に進めます。終わると「次の練習へ」で次に進めます。</li>
+      <li>終わった練習には ✓ と最高の速さ（字/分）が付きます。</li>
+    </ul>
+    <h4>打ち方</h4>
+    <ul>
+      <li>キーを<b>タップ</b>するとア段（な）、<b>左・上・右・下にはじく</b>とイ段・ウ段・エ段・オ段（に・ぬ・ね・の）が入ります。パソコンではクリックかドラッグです。</li>
+      <li>濁音・半濁音・小さい文字は、元の文字を打ってから左下の「゛゜小」キーを押します。押すたびに 濁点 → 半濁点・小文字 → 元 の順に替わります。</li>
+    </ul>
+    <h4>次の文字の案内</h4>
+    <ul>
+      <li>打つ文字の下の図で、押すキー（左の小さなキーボード）と、はじく方向（右の十字）が赤く示されます。</li>
+      <li>間違えた文字は入力されません。画面が揺れ、正しいキーに印が付くので打ち直します。</li>
+      <li>打った文字は緑、次に打つ文字には赤い下線が付きます。</li>
+    </ul>
+    <h4>設定と記録</h4>
+    <ul>
+      <li>「設定」で、打つ手（右手・左手）、案内を出す時（常に・ミスした時だけ）、キーの文字を隠すか、端末のキーボードで打つかを選べます。慣れてきたら案内は「ミスした時だけ」にします。</li>
+      <li>「記録」で、よく間違える文字を確かめられます。</li>
+    </ul>
+    <h4>毎日の続け方</h4>
+    <ul>
+      <li>段階4まで終えたら、毎日「3分間復習文字列」を1回打ちます。</li>
+      <li>一覧のいちばん下の「自分の文で練習・速度を計る」では、貼り付けた文で練習し、手書きと速さを比べられます。目標は手書きの2倍です。</li>
+    </ul>
+    <p class="small">練習の記録は、このブラウザの中にだけ保存されます。</p>
+    <div class="row"><button class="btn pri" id="hClose">閉じる</button></div>
   </div>
 </div>
 
@@ -477,7 +522,7 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(
 $('listBtn').addEventListener('click',()=>{const o=$('list').classList.toggle('open');$('listBtn').setAttribute('aria-pressed',o)});
 
 // ---- シート ----
-function openSheet(id){$(id).classList.add('open');const f=$(id).querySelector('button,select,textarea');if(f)f.focus()}
+function openSheet(id){$(id).classList.add('open');const f=$(id).querySelector('button,select,textarea');if(f)f.focus({preventScroll:true});$(id).querySelector('.card').scrollTop=0}
 function closeSheet(id){$(id).classList.remove('open')}
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)s.classList.remove('open')}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.sheet.open').forEach(s=>s.classList.remove('open'))});
@@ -516,6 +561,9 @@ $('fClose').addEventListener('click',()=>closeSheet('freeS'));
 applyOpts();
 const h=location.hash.slice(1);
 start(LESSONS.some(l=>l.id===h)?h:'s1-0');
+$('helpBtn').addEventListener('click',()=>openSheet('helpS'));
+$('hClose').addEventListener('click',()=>closeSheet('helpS'));
+if(!S.seenHelp){S.seenHelp=1;save();openSheet('helpS')}
 addEventListener('hashchange',()=>{const x=location.hash.slice(1);if(cur&&x!==cur.id&&LESSONS.some(l=>l.id===x))start(x)});
 }
 </script>
