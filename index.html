@@ -281,7 +281,7 @@ function build(){
   const g1=['1-1 中段','1-2 上段と中段','1-3 下段と中段','1-4 最下段'];
   const n1=['親指はほぼ動きません。2文字打つごとに一呼吸。','親指を上段へ動かして押し、「な」に戻して押す。移動はキー表面をなでるように小さく。','下段へ動かして押し、「な」に戻して押す。','最下段の「わ」から「な」に戻る。'];
   g.forEach((x,i)=>L.push({id:'s1-'+i,st:st1,name:g1[i],note:n1[i]+' はじかず、タップだけで打ちます。',lines:rep([x.map(k=>k+'な').join(' ')],4),key:'な'}));
-  L.push({id:'s1-all',st:st1,name:'総復習',note:'画面の文字だけを見て打つ。2文字ごとに一呼吸。',lines:rep(g.map(x=>x.map(k=>k+'な').join(' ')),2),key:'な'});
+  L.push({id:'s1-all',st:st1,name:'総復習',note:'2文字ごとに一呼吸。',lines:rep(g.map(x=>x.map(k=>k+'な').join(' ')),2),key:'な'});
   L.push({id:'s1-ex',st:st1,name:'発展：2打目を替える',note:'1打目の順はそのまま、2打目を順に替えます。意識するのは2打目の文字だけ。',lines:O.slice(1).map(t=>groups(O,f=>f+t))});
   const st2='段階2：行ごとの50音練習';
   O.forEach((k,i)=>{
