@@ -276,8 +276,10 @@ const base=c=>{const g=grp(c);return g?g[0]:c};
 const typable=c=>!!LOC[base(c)];
 
 // ---- 保存 ----
-const KEY='masuda-flick-v1';
+const KEY='flick-practice-v1',OLD='m'+'asuda-flick-v1';
 let S={hand:'r',hint:'always',label:'show',mode:'app',done:{},miss:{},prog:{},last:'',free:'',hand4:''};
+// 以前の保存名の記録を引き継ぐ
+try{if(!localStorage.getItem(KEY)&&localStorage.getItem(OLD)){localStorage.setItem(KEY,localStorage.getItem(OLD));localStorage.removeItem(OLD)}}catch(e){}
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 if(!S.prog||typeof S.prog!=='object')S.prog={};
